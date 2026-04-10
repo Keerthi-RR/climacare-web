@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body {
+    margin:10px 0;
+    font-family: Arial;
+    background: url("four.jpg") no-repeat center/cover;
+    height: 100vh;
+    justify-content: center;
+    align-items: right;
+    color: white;
+}
+
+/* Header */
+.header {
+    display: flex;
+    justify-content: space-between;
+    height: 20px;
+    padding: 20px;
+}
+
+.menu, .profile {
+    font-size: 24px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.menu:hover, .profile:hover {
+    transform: scale(1.2);
+}
+
+/* Sidebar */
+.sidebar {
+    position: fixed;
+    left: 0px;
+    top: 0;
+    width: 100px;
+    height: 100%;
+    background: rgb(7, 7, 7);
+    padding: 20px;
+    transition: 0.4s ease;
+}
+
+.sidebar.active { left: 0; }
+
+.sidebar a {
+    display: block;
+    color: rgb(251, 250, 250);
+    margin: 10px 0;
+    text-decoration: none;
+    transition: 0.3s;
+}
+
+.sidebar a:hover {
+    transform: translateX(10px);
+}
+
+/* Profile panel */
+.profile-panel {
+    position: fixed;
+    right: -300px;
+    top: 0;
+    width: 250px;
+    height: 100%;
+    background: black;
+    padding: 20px;
+    transition: 0.4s ease;
+}
+
+.profile-panel.active { right: 0; }
+
+/* Button */
+button {
+    margin-left: 15px;
+    padding: 10px;
+    width: 100%;
+    border: none;
+    border-radius: 8px;
+    background: #21af0b;
+    color: white;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    transform: scale(1.05);
+    background: #d81414;
+}
+
+button:active {
+    transform: scale(0.95);
+}
+
+/* Mobile */
+@media(max-width:500px){
+    .sidebar, .profile-panel{
+        width: 70%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <div class="menu" onclick="toggleMenu()"></div>
+    <div class="profile" onclick="toggleProfile()">👤</div>
+</div>
+<div style="text-align:center; margin-top:100px;">
+    <button onclick="checkRisk()" style="padding:15px; font-size:20px; colour=blue">
+        Check Risk Level
+    </button>
+
+    <div id="resultBox" style="display:none; margin-top:20px; background:black; padding:20px; border-radius:10px;">
+        <h2 id="riskText"></h2>
+        <p id="suggestionText"></p>
+        <canvas id="riskChart"></canvas>
+    </div>
+</div>
+<div class="sidebar" id="sidebar">
+    <h3>Menu</h3>
+    <a href="aim.html">Aim</a>
+    <a href="about.html">About Us</a>
+    <a href="contact.html">Contact</a>
+    <a href="feedback.html">Feedback</a>
+    <a href="faq.html">FAQ</a>
+</div>
+
+<div class="profile-panel" id="profilePanel">
+    <h3>Profile</h3>
+    <p>Name: <span id="name">Loading...</span></p>
+    <p>Age: <span id="age"></span></p>
+    <p>Location: <span id="location"></span></p>
+    <p>Health: <span id="health"></span></p>
+
+    <button onclick="logout()">Logout</button>
+</div>
+
+<script>
+
+// Toggle sidebar
+function toggleMenu() {
+    document.getElementById("sidebar").classList.toggle("active");
+}
+
+// Toggle profile panel
+function toggleProfile() {
+    document.getElementById("profilePanel").classList.toggle("active");
+}
+
+// Load user data
+async function loadUser() {
+    try {
+        const res = await fetch("http://127.0.0.1:5000/get_user");
+        const data = await res.json();
+
+        console.log(data); // DEBUG
+
+        // 🔥 HANDLE NULL CASE
+        if (!data || data.message) {
+            alert("No user data found ❌");
+            return;
+        }
+
+        document.getElementById("name").innerText = data.name;
+        document.getElementById("age").innerText = data.age;
+        document.getElementById("location").innerText = data.location;
+        document.getElementById("health").innerText = data.health;
+
+    } catch (error) {
+        console.error(error);
+        alert("Error loading data ❌");
+    }
+}
+
+// Logout
+function logout() {
+    window.location.href = "index.html";
+}
+
+// Run on load
+window.onload = loadUser;
+
+async function checkRisk() {
+
+    // 🔥 Get user details
+    const age = document.getElementById("age").innerText;
+    const location = document.getElementById("location").innerText;
+    const health = document.getElementById("health").innerText;
+
+    // 🔥 CALL WEATHER API
+    const weatherRes = await fetch(
+        `https://api.openweathermap.org/data/2.5/weather?q=${location},IN&appid=f5a03fdb1604b986cae97c5f036e2817&units=metric`
+    );
+    
+    const weather = await weatherRes.json();
+
+    console.log(weather); // DEBUG
+
+    // 🔥 CREATE INPUT FOR MODEL
+    const input = {
+        temp: weather.main.temp,
+        humidity: weather.main.humidity,
+        pressure: weather.main.pressure,
+        wind_speed: weather.wind.speed,
+        visibility: weather.visibility || 5000,
+        age: parseInt(age),
+        location: location,
+        health: health
+    };
+
+    const res = await fetch("http://127.0.0.1:5000/predict", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(input)
+    });
+
+    const data = await res.json();
+
+    console.log(data); // 🔥 debug
+
+    // show result box
+    document.getElementById("resultBox").style.display = "block";
+
+    // 🔥 FIX UNDEFINED
+    document.getElementById("riskText").innerText =
+    "Risk Level: " + (data.risk_level || "Not Available");
+
+    document.getElementById("suggestionText").innerText =
+    data.suggestion || "No suggestion available";
+
+    document.getElementById("suggestionText").innerText =
+        data.suggestion || data.suggestions?.[0] || "No suggestion";
+
+    showChart(data.risk_level);
+}
+
+function showChart(risk) {
+
+    let value = 25;
+
+    if(risk === "Low") value = 25;
+    if(risk === "Medium") value = 50;
+    if(risk === "High") value = 75;
+    if(risk === "Critical") value = 100;
+
+    new Chart(document.getElementById("riskChart"), {
+        type: "doughnut",
+        data: {
+            datasets: [{
+                data: [value, 100 - value],
+                backgroundColor: ["red", "gray"]
+            }]
+        }
+    });
+}
+</script>
+
+</body>
+</html>

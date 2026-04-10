@@ -1,0 +1,7 @@
+flask
+flask-cors
+pandas
+scikit-learn
+mysql-connector-python
+joblib
+openpyxl

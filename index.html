@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClimaCare</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Poppins';
+    background: url("first.jpg") no-repeat center/cover;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+}
+
+body::before {
+    content: "";
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.6);
+}
+
+.container {
+    position: relative;
+    width: 100%;
+    max-width: 400px;
+    padding: 25px;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(15px);
+    color: white;
+    text-align: center;
+    animation: fadeIn 1s ease;
+}
+
+/* ✨ INPUT ANIMATION */
+input, select {
+    width: 100%;
+    padding: 12px;
+    margin-top: 12px;
+    border-radius: 10px;
+    border: none;
+    background: rgba(255,255,255,0.3);
+    color: rgb(14, 13, 13);
+    transition: 0.3s;
+}
+
+input:focus, select:focus {
+    outline: none;
+    transform: scale(1.05);
+    background: rgba(255,255,255,0.5);
+}
+
+/* ✨ BUTTON EFFECTS */
+button {
+    margin-top: 15px;
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(45deg,#00c6ff,#0072ff);
+    color: rgb(12, 12, 12);
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    transform: scale(1.05);
+    box-shadow: 0px 5px 15px rgba(0,0,0,0.3);
+}
+
+button:active {
+    transform: scale(0.95);
+}
+
+/* ✨ FADE ANIMATION */
+@keyframes fadeIn {
+    from {opacity: 0; transform: translateY(20px);}
+    to {opacity: 1; transform: translateY(0);}
+}
+
+/* ✨ SLIDE SWITCH */
+.hidden { 
+    display: none; 
+}
+
+/* Mobile optimization */
+@media(max-width:500px){
+    .container{
+        padding:20px;
+    }
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<div id="loginBox">
+    <h2>🌍 ClimaCare</h2>
+    <input type="text" id="loginInput" placeholder="Gmail or Mobile">
+    <button onclick="loginUser()">Continue</button>
+</div>
+
+<div id="registerBox" class="hidden">
+    <h2>Profile</h2>
+
+    <input type="text" id="name" placeholder="Full Name">
+    <input type="date" id="dob" onchange="calculateAge()">
+    <input type="number" id="age" placeholder="Age" readonly>
+    <input type="text" id="location" placeholder="Location">
+
+    <select id="health" onchange="handleOther()">
+        <option value="">Health Condition</option>
+        <option>None</option>
+        <option>Asthma</option>
+        <option>Diabetes</option>
+        <option>Anemia</option>
+        <option>Ulcer</option>
+        <option>Hypertension</option>
+        <option>Other</option>
+    </select>
+
+    <input type="text" id="otherHealth" class="hidden" placeholder="Enter condition">
+
+    <button onclick="submitDetails()">Submit</button>
+</div>
+
+</div>
+
+<script>
+
+// 👉 LOGIN STEP
+function loginUser() {
+    const input = document.getElementById("loginInput").value;
+
+    if (input === "" || (!input.includes("@") && input.length < 10)) {
+        alert("Enter valid Gmail or Mobile");
+        return;
+    }
+
+    // ✨ smooth switch
+    document.getElementById("loginBox").style.display = "none";
+    document.getElementById("registerBox").classList.remove("hidden");
+}
+
+// 👉 AUTO AGE
+function calculateAge() {
+    const dob = new Date(document.getElementById("dob").value);
+    const today = new Date();
+
+    let age = today.getFullYear() - dob.getFullYear();
+    const m = today.getMonth() - dob.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
+
+    document.getElementById("age").value = age;
+}
+
+// 👉 OTHER HEALTH OPTION
+function handleOther() {
+    const val = document.getElementById("health").value;
+    document.getElementById("otherHealth").style.display =
+        (val === "Other") ? "block" : "none";
+}
+
+// 👉 SUBMIT TO FLASK
+async function submitDetails() {
+
+    let health = document.getElementById("health").value;
+
+    if (health === "Other") {
+        health = document.getElementById("otherHealth").value;
+    }
+
+    const userData = {
+        login: document.getElementById("loginInput").value,
+        name: document.getElementById("name").value,
+        dob: document.getElementById("dob").value,
+        age: document.getElementById("age").value,
+        location: document.getElementById("location").value,
+        health: health
+    };
+
+    try {
+        const res = await fetch("http://127.0.0.1:5000/register", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(userData)
+        });
+
+        const data = await res.json();
+
+        alert("✅ Stored in Database");
+        window.location.href = "dashboard.html";
+
+    } catch (error) {
+        console.error(error);
+        alert("❌ Error connecting to server");
+    }
+}
+</script>
+
+</body>
+</html>
